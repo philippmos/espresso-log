@@ -1,0 +1,188 @@
+@page "/auswertung"
+@inject ShotRepository Shots
+@inject NavigationManager Nav
+
+<PageTitle>Auswertung · Espresso Log</PageTitle>
+
+<MudStack Spacing="4">
+    <div>
+        <h1 class="page-title">Auswertung</h1>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Was bisher am besten funktioniert hat.
+        </MudText>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_overview.TotalShots == 0)
+    {
+        <MudPaper Elevation="0" Class="card empty-state">
+            <MudIcon Icon="@Icons.Material.Filled.Insights" Size="Size.Large" Color="Color.Secondary" />
+            <MudText Class="mt-2">Sobald du Bezüge loggst, erscheint hier die Auswertung.</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <div class="kpi-grid">
+            <MudPaper Elevation="0" Class="card card--tight kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Bezüge</MudText>
+                <MudText Typo="Typo.h5">@_overview.TotalShots</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@_overview.ShotsToday heute</MudText>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="card card--tight kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Letzte 7 Tage</MudText>
+                <MudText Typo="Typo.h5">@_overview.ShotsLast7Days</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@_overview.BeanCount Bohnen</MudText>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="card card--tight kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Ø Gesamt</MudText>
+                <MudText Typo="Typo.h5" Color="@ShotDisplay.OverallColor((int?)_overview.AvgOverall)">
+                    @Format(_overview.AvgOverall, "0.0")
+                </MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">von 10</MudText>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="card card--tight kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Ø Ratio</MudText>
+                <MudText Typo="Typo.h5">@Format(_overview.AvgRatio, "0.00")</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Ø @Format(_overview.AvgShotTime, "0.0") s
+                </MudText>
+            </MudPaper>
+        </div>
+
+        @if (_beanStats.Count > 0)
+        {
+            <div>
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mb-2">
+                    Sweet Spot je Bohne
+                </MudText>
+                <MudStack Spacing="2">
+                    @foreach (var stat in _beanStats)
+                    {
+                        <MudPaper Elevation="0" Class="card card--tight">
+                            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-2">
+                                <div>
+                                    <MudText Typo="Typo.subtitle2">@stat.DisplayName</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @stat.ShotCount Bezüge · Ø @Format(stat.AvgOverall, "0.0")/10 ·
+                                        zuletzt @ShotDisplay.Relative(stat.LastBrewedAt)
+                                    </MudText>
+                                </div>
+                                @if (stat.BestOverall is { } best)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                             Color="@ShotDisplay.OverallColor(best)" Class="ma-0">
+                                        best @best/10
+                                    </MudChip>
+                                }
+                            </MudStack>
+
+                            @if (stat.BestShotId is { } bestId)
+                            {
+                                <div class="shot-chips">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Icon="@Icons.Material.Filled.Tune">
+                                        Mahlgrad @Format(stat.BestGrindSetting, "0.#")
+                                    </MudChip>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Icon="@Icons.Material.Filled.Scale">
+                                        @Format(stat.BestDoseG, "0.0") → @Format(stat.BestYieldG, "0.0") g
+                                    </MudChip>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Icon="@Icons.Material.Filled.Timer">
+                                        @stat.BestShotTimeS s
+                                    </MudChip>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Icon="@Icons.Material.Filled.Thermostat">
+                                        @(stat.BestTempLevel?.ToDisplay()) · @(stat.BestTempLevel?.ToCelsius()) °C
+                                    </MudChip>
+                                    @if (stat.BestDaysOffRoast is { } days)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                                 Icon="@Icons.Material.Filled.Inventory2">
+                                            Tag @days
+                                        </MudChip>
+                                    }
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                             Color="@ShotDisplay.RatioColor(stat.BestRatio ?? 0)">
+                                        Ratio @Format(stat.BestRatio, "0.00")
+                                    </MudChip>
+                                </div>
+
+                                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="mt-2"
+                                           StartIcon="@Icons.Material.Filled.Replay"
+                                           OnClick="@(() => Nav.NavigateTo($"/?vorlage={bestId}"))">
+                                    Diese Einstellung verwenden
+                                </MudButton>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                    Noch kein Bezug mit Gesamtbewertung.
+                                </MudText>
+                            }
+                        </MudPaper>
+                    }
+                </MudStack>
+            </div>
+        }
+
+        @if (_trend.Count > 1)
+        {
+            <div>
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mb-2">
+                    Bewertungsverlauf · letzte @_trend.Count Bezüge
+                </MudText>
+                <MudPaper Elevation="0" Class="card card--tight">
+                    <div class="trend" role="img"
+                         aria-label="@($"Gesamtbewertungen von {_trend[0].Overall} bis {_trend[^1].Overall} von 10")">
+                        @foreach (var point in _trend)
+                        {
+                            <MudTooltip Text="@($"{point.BrewedAt:dd.MM.yyyy HH:mm} · {point.Overall}/10")">
+                                <div class="trend__col">
+                                    <div class="trend__bar @TrendClass(point.Overall)"
+                                         style="@($"height:{point.Overall * 10}%")"></div>
+                                </div>
+                            </MudTooltip>
+                        }
+                    </div>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-2">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @_trend[0].BrewedAt.ToString("dd.MM.yyyy")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @_trend[^1].BrewedAt.ToString("dd.MM.yyyy")
+                        </MudText>
+                    </MudStack>
+                </MudPaper>
+            </div>
+        }
+    }
+</MudStack>
+
+@code {
+    private LogOverview _overview = new();
+    private List<BeanStat> _beanStats = [];
+    private List<RatingPoint> _trend = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _overview = await Shots.GetOverviewAsync();
+        _beanStats = [.. await Shots.GetBeanStatsAsync()];
+        _trend = [.. await Shots.GetRatingTrendAsync(24)];
+        _loading = false;
+    }
+
+    private static string Format(decimal? value, string format) =>
+        value is null ? "–" : value.Value.ToString(format);
+
+    private static string TrendClass(int overall) => overall switch
+    {
+        >= 8 => "trend__bar--good",
+        >= 6 => "trend__bar--ok",
+        _ => "trend__bar--weak"
+    };
+}

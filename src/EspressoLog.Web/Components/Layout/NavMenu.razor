@@ -1,0 +1,15 @@
+<MudDrawerHeader Class="pb-2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudIcon Icon="@Icons.Material.Filled.LocalCafe" Color="Color.Primary" Size="Size.Large" />
+        <div>
+            <MudText Typo="Typo.subtitle1">Espresso Log</MudText>
+        </div>
+    </MudStack>
+</MudDrawerHeader>
+
+<MudNavMenu Bordered="true">
+    @foreach (var entry in NavEntries.All)
+    {
+        <MudNavLink Href="@entry.Href" Match="@entry.Match" Icon="@entry.Icon">@entry.Label</MudNavLink>
+    }
+</MudNavMenu>

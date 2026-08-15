@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: espresso-db
+    environment:
+      POSTGRES_DB: espressolog
+      POSTGRES_USER: espresso
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-espresso}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - espresso-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U espresso -d espressolog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: espresso-web
+    environment:
+      ConnectionStrings__EspressoLog: "Host=db;Port=5432;Database=espressolog;Username=espresso;Password=${POSTGRES_PASSWORD:-espresso}"
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    volumes:
+      - espresso-keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  espresso-data:
+  espresso-keys:

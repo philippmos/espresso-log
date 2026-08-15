@@ -1,0 +1,540 @@
+@page "/"
+@page "/shot/{Id:int}"
+@inject ShotRepository Shots
+@inject BeanRepository BeanRepo
+@inject BeanBatchRepository Batches
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>@(IsEdit ? "Shot bearbeiten" : "Neuer Shot") · Espresso Log</PageTitle>
+
+<MudStack Spacing="4">
+
+    <div>
+        <h1 class="page-title">@(IsEdit ? "Shot bearbeiten" : "Neuer Shot")</h1>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_beans.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+            <MudText Class="mb-2">Lege zuerst eine Bohne an, dann kannst du Bezüge protokollieren.</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Add" OnClick="OpenNewBean">
+                Bohne anlegen
+            </MudButton>
+        </MudAlert>
+    }
+    else
+    {
+        @* ---------- Was war beim letzten Mal? ---------- *@
+        @if (_reference is not null)
+        {
+            <MudPaper Elevation="0" Class="card card--muted">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+                    <MudText Typo="Typo.overline" Color="Color.Secondary">
+                        Letzter Bezug · @ShotDisplay.Relative(_reference.BrewedAt)
+                    </MudText>
+                    @if (!IsEdit)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="ApplyReference">
+                            Werte übernehmen
+                        </MudButton>
+                    }
+                </MudStack>
+
+                <ShotChips Shot="_reference" />
+
+                @if (!string.IsNullOrWhiteSpace(_reference.NextAdjustment))
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Dense="true" Class="mt-3"
+                              Icon="@Icons.Material.Filled.Flag">
+                        Geplant: @_reference.NextAdjustment
+                    </MudAlert>
+                }
+                @if (!string.IsNullOrWhiteSpace(_reference.Notes))
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+                        „@_reference.Notes“
+                    </MudText>
+                }
+            </MudPaper>
+        }
+
+        @* ---------- Parameter ---------- *@
+        <MudPaper Elevation="0" Class="card">
+            <MudStack Spacing="4">
+
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="7">
+                        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                            <MudSelect T="int" Label="Bohne" Value="_shot.BeanId" ValueChanged="OnBeanChangedAsync"
+                                       ToStringFunc="BeanName" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Class="flex-grow-1">
+                                @foreach (var bean in _beans)
+                                {
+                                    <MudSelectItem T="int" Value="@bean.Id">@bean.DisplayName</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudTooltip Text="Neue Bohne anlegen">
+                                <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Outlined"
+                                               aria-label="Neue Bohne anlegen" OnClick="OpenNewBean" />
+                            </MudTooltip>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" sm="5">
+                        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                            <MudSelect T="int" Label="Packung" Value="_shot.BatchId" ValueChanged="OnBatchChangedAsync"
+                                       ToStringFunc="BatchName" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Disabled="@(_batches.Count == 0)" Class="flex-grow-1">
+                                @foreach (var batch in _batches)
+                                {
+                                    <MudSelectItem T="int" Value="@batch.Id">@batch.DetailedLabel</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudTooltip Text="Neue Packung – z. B. nach dem Nachkauf">
+                                <MudIconButton Icon="@Icons.Material.Filled.Inventory2" Variant="Variant.Outlined"
+                                               Color="@(_batches.Count == 0 ? Color.Primary : Color.Default)"
+                                               aria-label="Neue Packung anlegen" OnClick="OpenNewBatch" />
+                            </MudTooltip>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+
+                @if (_batches.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        Für diese Bohne ist noch keine Packung erfasst. Lege eine an – dann weiß der Log,
+                        wie alt die Röstung beim Bezug war.
+                    </MudAlert>
+                }
+
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        @* Philos-Skala: 0–145, ein Klick = 6 µm. *@
+                        <StepperField T="decimal" Label="Mahlgrad (Klicks)" Value="_shot.GrindSetting"
+                                      ValueChanged="v => Update(s => s.GrindSetting = v)"
+                                      Step="1m" Min="0m" Max="@DialInAdvisor.GrindScaleMax" Format="0.#"
+                                      Hint="@GrindDelta" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div class="stepper">
+                            <div class="stepper__head">
+                                <MudText Typo="Typo.caption" Class="stepper__label">Temp-Stufe</MudText>
+                                <MudText Typo="Typo.caption" Class="stepper__hint">
+                                    @_shot.TempLevel.ToName()
+                                </MudText>
+                            </div>
+                            <MudToggleGroup T="TempLevel" Value="_shot.TempLevel"
+                                            ValueChanged="v => Update(s => s.TempLevel = v)"
+                                            SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary"
+                                            Outlined="true" CheckMark="false" Class="temp-group">
+                                @foreach (var level in TempLevelExtensions.All)
+                                {
+                                    <MudToggleItem T="TempLevel" Value="@level">
+                                        <div class="temp-item">
+                                            <span class="temp-item__level">@level.ToDisplay()</span>
+                                            <span class="temp-item__temp">@level.ToCelsius() °C</span>
+                                        </div>
+                                    </MudToggleItem>
+                                }
+                            </MudToggleGroup>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="temp-hint">
+                                @_shot.TempLevel.ToRoastHint()
+                            </MudText>
+                        </div>
+                    </MudItem>
+
+                    <MudItem xs="6">
+                        <StepperField T="decimal" Label="Einwaage" Unit="g" Value="_shot.DoseG"
+                                      ValueChanged="v => Update(s => s.DoseG = v)"
+                                      Step="0.1m" Min="5m" Max="30m" Format="0.0" />
+                    </MudItem>
+                    <MudItem xs="6">
+                        <StepperField T="decimal" Label="Auswaage" Unit="g" Value="_shot.YieldG"
+                                      ValueChanged="v => Update(s => s.YieldG = v)"
+                                      Step="0.5m" Min="5m" Max="120m" Format="0.0" />
+                    </MudItem>
+                </MudGrid>
+
+                <div class="ratio-bar">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Ratio (Aus / Ein)</MudText>
+                        <MudText Typo="Typo.h4" Class="ratio-bar__value">@_shot.Ratio.ToString("0.00")</MudText>
+                    </div>
+                    <MudStack Spacing="0" AlignItems="AlignItems.End">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                 Color="@ShotDisplay.RatioColor(_shot.Ratio)" Class="ma-0">
+                            @RatioLabel
+                        </MudChip>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
+                            Ziel 1,8 – 2,5 · Fluss @_shot.FlowRate.ToString("0.0") g/s
+                        </MudText>
+                    </MudStack>
+                </div>
+
+                <StepperField T="int" Label="Bezugszeit" Unit="s" Value="_shot.ShotTimeS"
+                              ValueChanged="v => Update(s => s.ShotTimeS = v)"
+                              Step="1" Min="1" Max="120" Hint="Ziel 25 – 30 s" />
+
+            </MudStack>
+        </MudPaper>
+
+        @* ---------- Bewertung ---------- *@
+        <MudPaper Elevation="0" Class="card">
+            <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mb-2">Bewertung</MudText>
+
+            <TasteRating Label="Säure" Hint="1 = flach · 5 = spitz"
+                         Value="@(_shot.Acidity ?? 0)" ValueChanged="v => Update(s => s.Acidity = Nullable(v))" />
+            <TasteRating Label="Bitterkeit" Hint="1 = keine · 5 = kratzig"
+                         Value="@(_shot.Bitterness ?? 0)" ValueChanged="v => Update(s => s.Bitterness = Nullable(v))" />
+            <TasteRating Label="Körper" Hint="1 = dünn · 5 = sirupös"
+                         Value="@(_shot.Body ?? 0)" ValueChanged="v => Update(s => s.Body = Nullable(v))" />
+
+            <MudDivider Class="my-3" />
+
+            <div class="overall">
+                <div class="overall__head">
+                    <MudText Typo="Typo.body2">Gesamt</MudText>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                             Color="@ShotDisplay.OverallColor(_shot.Overall)" Class="ma-0">
+                        @(_shot.Overall is > 0 ? $"{_shot.Overall}/10" : "–")
+                    </MudChip>
+                </div>
+                <MudSlider T="int" Value="@(_shot.Overall ?? 0)" ValueChanged="v => Update(s => s.Overall = Nullable(v))"
+                           Min="0" Max="10" Step="1" Color="Color.Primary" TickMarks="true" Immediate="true" />
+            </div>
+        </MudPaper>
+
+        @* ---------- Notizen ---------- *@
+        <MudExpansionPanels Elevation="0" Class="card card--flush">
+            <MudExpansionPanel Text="Notiz, nächste Anpassung & Zeitpunkt" Icon="@Icons.Material.Filled.EditNote"
+                               Expanded="_detailsExpanded" ExpandedChanged="v => _detailsExpanded = v">
+                <MudTextField @bind-Value="_shot.Notes" Label="Notiz (Aroma, Auffälligkeiten)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Class="mb-3" />
+                <MudTextField @bind-Value="_shot.NextAdjustment" Label="Nächste Anpassung"
+                              Placeholder="@_advice.Items[0].Action" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Lines="2" Class="mb-1"
+                              HelperText="Wird beim nächsten Bezug mit dieser Bohne oben angezeigt." />
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="mb-3"
+                           StartIcon="@Icons.Material.Filled.AutoAwesome" OnClick="AdoptAdvice">
+                    Empfehlung übernehmen
+                </MudButton>
+
+                <MudGrid Spacing="2">
+                    <MudItem xs="7">
+                        <MudDatePicker Label="Datum" Date="_shot.BrewedAt" DateChanged="OnDateChanged"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Culture="@CultureInfo.CurrentCulture" />
+                    </MudItem>
+                    <MudItem xs="5">
+                        <MudTimePicker Label="Uhrzeit" Time="_shot.BrewedAt.TimeOfDay" TimeChanged="OnTimeChanged"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudSwitch @bind-Value="_shot.IsFavorite" Color="Color.Secondary" Class="mt-2"
+                           Label="Als Referenz-Shot merken" />
+            </MudExpansionPanel>
+        </MudExpansionPanels>
+
+        @* ---------- Empfehlung ---------- *@
+        <AdvicePanel Result="_advice" />
+
+        @* ---------- Aktionen ---------- *@
+        <MudStack Row="true" Spacing="2">
+            @if (IsEdit)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" FullWidth="true"
+                           OnClick="@(() => Nav.NavigateTo("/verlauf"))">
+                    Abbrechen
+                </MudButton>
+            }
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Check" Disabled="@(_saving || _batches.Count == 0)"
+                       OnClick="SaveAsync">
+                @(IsEdit ? "Änderungen speichern" : "Shot speichern")
+            </MudButton>
+        </MudStack>
+    }
+</MudStack>
+
+<BeanDialog @bind-Visible="_beanDialogOpen" Bean="null" OnSaved="OnBeanCreatedAsync" />
+<BatchDialog @bind-Visible="_batchDialogOpen" BeanId="_shot.BeanId" BeanName="@BeanName(_shot.BeanId)"
+             Batch="null" OnSaved="OnBatchCreatedAsync" />
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "vorlage")]
+    public int? TemplateId { get; set; }
+
+    private List<Bean> _beans = [];
+    private List<BeanBatch> _batches = [];
+    private Shot _shot = new();
+    private Shot? _reference;
+    private DialInResult _advice = DialInAdvisor.Evaluate(new Shot());
+    private decimal? _referenceGrind;
+
+    private bool _loading = true;
+    private bool _saving;
+    private bool _beanDialogOpen;
+    private bool _batchDialogOpen;
+    private bool _detailsExpanded;
+    private bool _brewedAtTouched;
+    private (int? Id, int? TemplateId)? _loadedRoute;
+
+    private bool IsEdit => Id is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Nur neu laden, wenn sich die Route tatsächlich geändert hat.
+        if (_loadedRoute == (Id, TemplateId))
+        {
+            return;
+        }
+
+        _loadedRoute = (Id, TemplateId);
+        _loading = true;
+
+        _beans = [.. await BeanRepo.GetAllAsync()];
+
+        if (Id is { } shotId)
+        {
+            var existing = await Shots.GetByIdAsync(shotId);
+            if (existing is null)
+            {
+                Nav.NavigateTo("/verlauf");
+                return;
+            }
+
+            _shot = existing;
+            _detailsExpanded = true;
+        }
+        else
+        {
+            var template = TemplateId is { } templateId ? await Shots.GetByIdAsync(templateId) : null;
+            template ??= await Shots.GetLatestAsync();
+
+            _shot = template?.AsTemplate() ?? new Shot();
+            if (_shot.BeanId == 0)
+            {
+                _shot.BeanId = _beans.FirstOrDefault(b => b.IsActive)?.Id ?? _beans.FirstOrDefault()?.Id ?? 0;
+            }
+        }
+
+        await LoadBatchesAsync(keepSelection: true);
+        await LoadReferenceAsync();
+        Recalculate();
+        _loading = false;
+    }
+
+    /// <summary>
+    /// Lädt die Packungen der gewählten Bohne. Ohne gültige Vorauswahl wird die aktuelle
+    /// genommen – die jüngste noch nicht aufgebrauchte.
+    /// </summary>
+    private async Task LoadBatchesAsync(bool keepSelection)
+    {
+        _batches = _shot.BeanId == 0 ? [] : [.. await Batches.GetForBeanAsync(_shot.BeanId)];
+
+        if (keepSelection && _batches.Any(b => b.Id == _shot.BatchId))
+        {
+            return;
+        }
+
+        var current = _batches.FirstOrDefault(b => !b.IsFinished) ?? _batches.FirstOrDefault();
+        _shot.BatchId = current?.Id ?? 0;
+        _shot.RoastDate = current?.RoastDate;
+    }
+
+    private async Task LoadReferenceAsync()
+    {
+        _reference = _shot.BeanId == 0 ? null : await Shots.GetLatestAsync(_shot.BeanId);
+
+        // Beim Bearbeiten ist der eigene Datensatz keine sinnvolle Referenz.
+        if (_reference is not null && _reference.Id == _shot.Id)
+        {
+            _reference = null;
+        }
+
+        _referenceGrind = _reference?.GrindSetting;
+    }
+
+    private async Task OnBeanChangedAsync(int beanId)
+    {
+        _shot.BeanId = beanId;
+        await LoadBatchesAsync(keepSelection: false);
+        await LoadReferenceAsync();
+
+        // Bei einem neuen Bezug direkt dort weitermachen, wo die Bohne zuletzt stand.
+        if (!IsEdit && _reference is not null)
+        {
+            ApplyReference();
+        }
+
+        Recalculate();
+    }
+
+    private Task OnBatchChangedAsync(int batchId)
+    {
+        _shot.BatchId = batchId;
+        _shot.RoastDate = _batches.FirstOrDefault(b => b.Id == batchId)?.RoastDate;
+        return Task.CompletedTask;
+    }
+
+    private void ApplyReference()
+    {
+        if (_reference is null)
+        {
+            return;
+        }
+
+        _shot.GrindSetting = _reference.GrindSetting;
+        _shot.DoseG = _reference.DoseG;
+        _shot.YieldG = _reference.YieldG;
+        _shot.ShotTimeS = _reference.ShotTimeS;
+        _shot.TempLevel = _reference.TempLevel;
+        Recalculate();
+    }
+
+    private void Update(Action<Shot> change)
+    {
+        change(_shot);
+        Recalculate();
+    }
+
+    private void Recalculate() => _advice = DialInAdvisor.Evaluate(_shot);
+
+    private void OnDateChanged(DateTime? date)
+    {
+        if (date is { } value)
+        {
+            _shot.BrewedAt = value.Date + _shot.BrewedAt.TimeOfDay;
+            _brewedAtTouched = true;
+        }
+    }
+
+    private void OnTimeChanged(TimeSpan? time)
+    {
+        _shot.BrewedAt = _shot.BrewedAt.Date + (time ?? TimeSpan.Zero);
+        _brewedAtTouched = true;
+    }
+
+    private void AdoptAdvice()
+    {
+        _shot.NextAdjustment = _advice.Items[0].Action;
+        _detailsExpanded = true;
+    }
+
+    private void OpenNewBean() => _beanDialogOpen = true;
+
+    private void OpenNewBatch()
+    {
+        if (_shot.BeanId != 0)
+        {
+            _batchDialogOpen = true;
+        }
+    }
+
+    private async Task OnBeanCreatedAsync(int beanId)
+    {
+        _beans = [.. await BeanRepo.GetAllAsync()];
+        await OnBeanChangedAsync(beanId);
+
+        // Ohne Packung lässt sich nichts loggen – deshalb gleich weiterreichen.
+        OpenNewBatch();
+    }
+
+    private async Task OnBatchCreatedAsync(int batchId)
+    {
+        _batches = [.. await Batches.GetForBeanAsync(_shot.BeanId)];
+        await OnBatchChangedAsync(batchId);
+    }
+
+    private string BeanName(int id) =>
+        _beans.FirstOrDefault(b => b.Id == id)?.DisplayName ?? string.Empty;
+
+    private string BatchName(int id) =>
+        _batches.FirstOrDefault(b => b.Id == id)?.DetailedLabel ?? string.Empty;
+
+    private static int? Nullable(int value) => value <= 0 ? null : value;
+
+    private string RatioLabel => _shot.Ratio switch
+    {
+        < DialInAdvisor.RatioTargetMin => "konzentriert",
+        > DialInAdvisor.RatioTargetMax => "verdünnt",
+        _ => "im Zielband"
+    };
+
+    /// <summary>Zeigt die Abweichung zum letzten Bezug, damit man sieht, was man gerade ändert.</summary>
+    private string? GrindDelta
+    {
+        get
+        {
+            if (_referenceGrind is not { } previous)
+            {
+                return null;
+            }
+
+            var delta = _shot.GrindSetting - previous;
+            if (delta == 0)
+            {
+                return "wie zuletzt";
+            }
+
+            var unit = Math.Abs(delta) == 1 ? "Klick" : "Klicks";
+            return $"{(delta > 0 ? "+" : "−")}{Math.Abs(delta):0.#} {unit} {(delta > 0 ? "gröber" : "feiner")}";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_shot.BatchId == 0)
+        {
+            Snackbar.Add("Bitte eine Packung auswählen oder anlegen.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            if (IsEdit)
+            {
+                await Shots.UpdateAsync(_shot);
+                Snackbar.Add("Änderungen gespeichert", Severity.Success);
+                Nav.NavigateTo("/verlauf");
+                return;
+            }
+
+            // Solange der Zeitpunkt nicht von Hand gesetzt wurde, zählt der Moment des Speicherns.
+            if (!_brewedAtTouched)
+            {
+                _shot.BrewedAt = DateTime.Now;
+            }
+
+            await Shots.InsertAsync(_shot);
+            Snackbar.Add("Shot gespeichert ☕", Severity.Success);
+
+            // Direkt für den nächsten Bezug bereit – Parameter bleiben, Bewertung ist leer.
+            _shot = _shot.AsTemplate();
+            _detailsExpanded = false;
+            _brewedAtTouched = false;
+            await LoadReferenceAsync();
+            Recalculate();
+        }
+        catch (Exception ex)
+        {
+            // Formular stehen lassen, damit die eben getippten Werte nicht verloren gehen.
+            Snackbar.Add($"Speichern fehlgeschlagen: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -1,0 +1,68 @@
+@inherits LayoutComponentBase
+@using EspressoLog.Web.Theme
+
+<MudThemeProvider @ref="_themeProvider" @bind-IsDarkMode="_isDarkMode"
+                  Theme="EspressoTheme.Instance" ObserveSystemDarkModeChange="true" />
+<MudPopoverProvider />
+<MudDialogProvider CloseButton="true" BackdropClick="false" MaxWidth="MaxWidth.Small" FullWidth="true" />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Dense="true">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                       Class="d-none d-md-inline-flex" aria-label="Navigation umschalten"
+                       OnClick="@(() => _drawerOpen = !_drawerOpen)" />
+        <MudIcon Icon="@Icons.Material.Filled.LocalCafe" Class="ms-1 me-2 d-md-none" />
+        <MudText Typo="Typo.h6" Class="app-title">Espresso&nbsp;Log</MudText>
+        <MudSpacer />
+        <MudTooltip Text="Dial-In Spickzettel">
+            <MudIconButton Icon="@Icons.Material.Filled.HelpOutline" Color="Color.Inherit"
+                           aria-label="Spickzettel öffnen" OnClick="@(() => _cheatSheetOpen = true)" />
+        </MudTooltip>
+        <MudTooltip Text="@(_isDarkMode ? "Helles Design" : "Dunkles Design")">
+            <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                           Color="Color.Inherit" aria-label="Design umschalten"
+                           OnClick="@(() => _isDarkMode = !_isDarkMode)" />
+        </MudTooltip>
+    </MudAppBar>
+
+    @* Responsive: ab Md dauerhaft offen, darunter schließt MudBlazor selbst –
+       auf schmalen Displays navigiert man über die BottomNav. *@
+    <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md"
+               Elevation="1" ClipMode="DrawerClipMode.Always">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="app-main">
+        <MudContainer MaxWidth="MaxWidth.Medium" Class="px-3 px-sm-4 py-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+<BottomNav />
+<CheatSheetDialog @bind-Visible="_cheatSheetOpen" />
+
+<div id="blazor-error-ui" data-nosnippet>
+    Ein unerwarteter Fehler ist aufgetreten.
+    <a href="." class="reload">Neu laden</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private MudThemeProvider _themeProvider = null!;
+    private bool _isDarkMode;
+    private bool _drawerOpen = true;
+    private bool _cheatSheetOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _isDarkMode = await _themeProvider.GetSystemDarkModeAsync();
+        StateHasChanged();
+    }
+}

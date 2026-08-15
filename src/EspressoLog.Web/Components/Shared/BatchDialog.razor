@@ -1,0 +1,119 @@
+@inject BeanBatchRepository Batches
+@inject ISnackbar Snackbar
+
+<MudDialog Visible="Visible" VisibleChanged="VisibleChanged" Options="_options">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_model.Id == 0 ? "Neue Packung" : "Packung bearbeiten")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (!string.IsNullOrEmpty(BeanName))
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@BeanName</MudText>
+        }
+
+        <MudDatePicker Label="Röstdatum" Date="RoastDate" DateChanged="OnRoastDateChanged"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                       Culture="@CultureInfo.CurrentCulture" Clearable="true"
+                       MaxDate="DateTime.Today"
+                       HelperText="Steht auf der Tüte. Bestimmt die „Tag N nach Röstung“-Angabe." />
+
+        <MudNumericField T="decimal?" @bind-Value="_model.WeightG" Label="Füllmenge"
+                         Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                         Min="0" Max="10000" Step="50" Format="0.#"
+                         Adornment="Adornment.End" AdornmentText="g" Clearable="true" />
+
+        <MudTextField @bind-Value="_model.Notes" Label="Notiz zur Packung"
+                      Placeholder="z. B. schmeckt anders als die letzte Tüte"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Class="mb-3" />
+
+        <MudSwitch @bind-Value="_model.IsFinished" Color="Color.Primary" Label="Aufgebraucht" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => VisibleChanged.InvokeAsync(false))">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving">
+            Speichern
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>Bohne, zu der die Packung gehört – nur beim Anlegen relevant.</summary>
+    [Parameter, EditorRequired] public int BeanId { get; set; }
+
+    [Parameter] public string? BeanName { get; set; }
+
+    /// <summary>Zu bearbeitende Packung; <c>null</c> legt eine neue an.</summary>
+    [Parameter] public BeanBatch? Batch { get; set; }
+
+    /// <summary>Liefert die ID der gespeicherten Packung.</summary>
+    [Parameter] public EventCallback<int> OnSaved { get; set; }
+
+    private readonly DialogOptions _options = new()
+    {
+        MaxWidth = MaxWidth.ExtraSmall,
+        FullWidth = true,
+        CloseButton = true
+    };
+
+    private BeanBatch _model = new();
+    private bool _saving;
+    private bool _wasVisible;
+
+    private DateTime? RoastDate => _model.RoastDate?.ToDateTime(TimeOnly.MinValue);
+
+    protected override void OnParametersSet()
+    {
+        // Beim Öffnen auf einer Kopie arbeiten, damit "Abbrechen" nichts verändert.
+        if (Visible && !_wasVisible)
+        {
+            _model = Batch is null
+                ? new BeanBatch { BeanId = BeanId, RoastDate = DateOnly.FromDateTime(DateTime.Today) }
+                : new BeanBatch
+                {
+                    Id = Batch.Id,
+                    BeanId = Batch.BeanId,
+                    RoastDate = Batch.RoastDate,
+                    WeightG = Batch.WeightG,
+                    Notes = Batch.Notes,
+                    IsFinished = Batch.IsFinished
+                };
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private void OnRoastDateChanged(DateTime? date) =>
+        _model.RoastDate = date is null ? null : DateOnly.FromDateTime(date.Value);
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var id = _model.Id;
+            if (id == 0)
+            {
+                id = await Batches.InsertAsync(_model);
+            }
+            else
+            {
+                await Batches.UpdateAsync(_model);
+            }
+
+            Snackbar.Add("Packung gespeichert", Severity.Success);
+            await OnSaved.InvokeAsync(id);
+            await VisibleChanged.InvokeAsync(false);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Speichern fehlgeschlagen: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

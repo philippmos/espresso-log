@@ -1,0 +1,44 @@
+@typeparam T where T : struct, System.Numerics.INumber<T>
+
+@* Zahleneingabe mit großen +/- Flächen – am Siebträger tippt man ungern präzise. *@
+<div class="stepper">
+    <div class="stepper__head">
+        <MudText Typo="Typo.caption" Class="stepper__label">@Label</MudText>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <MudText Typo="Typo.caption" Class="stepper__hint">@Hint</MudText>
+        }
+    </div>
+    <div class="stepper__row">
+        <MudIconButton Icon="@Icons.Material.Filled.Remove" Variant="Variant.Outlined" Color="Color.Default"
+                       Size="Size.Medium" Disabled="@(Value <= Min)" aria-label="@($"{Label} verringern")"
+                       OnClick="@(() => SetAsync(Value - Step))" />
+        <MudNumericField T="T" Value="Value" ValueChanged="SetAsync" Immediate="true" DebounceInterval="250"
+                         Min="Min" Max="Max" Step="Step" Format="@Format" HideSpinButtons="true"
+                         Variant="Variant.Outlined" Margin="Margin.Dense" Class="stepper__input"
+                         InputMode="@(IsInteger ? InputMode.numeric : InputMode.@decimal)"
+                         Adornment="@(string.IsNullOrEmpty(Unit) ? Adornment.None : Adornment.End)"
+                         AdornmentText="@Unit" />
+        <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Outlined" Color="Color.Default"
+                       Size="Size.Medium" Disabled="@(Value >= Max)" aria-label="@($"{Label} erhöhen")"
+                       OnClick="@(() => SetAsync(Value + Step))" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Format { get; set; }
+
+    [Parameter] public T Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+
+    [Parameter] public T Step { get; set; } = T.One;
+    [Parameter] public T Min { get; set; } = T.Zero;
+    [Parameter] public T Max { get; set; } = T.CreateChecked(999);
+
+    private static bool IsInteger => typeof(T) == typeof(int) || typeof(T) == typeof(short) || typeof(T) == typeof(long);
+
+    private Task SetAsync(T value) => ValueChanged.InvokeAsync(T.Clamp(value, Min, Max));
+}

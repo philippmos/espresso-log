@@ -1,0 +1,21 @@
+@* Eine Bewertungszeile 1–5. Wert 0 bedeutet "nicht bewertet". *@
+<div class="taste-row">
+    <div class="taste-row__label">
+        <MudText Typo="Typo.body2">@Label</MudText>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@Hint</MudText>
+        }
+    </div>
+    <MudRating MaxValue="5" SelectedValue="Value" SelectedValueChanged="ValueChanged"
+               Color="@Color" FullIcon="@Icons.Material.Filled.Circle"
+               EmptyIcon="@Icons.Material.Outlined.Circle" Size="Size.Medium" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+}

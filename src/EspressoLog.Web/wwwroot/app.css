@@ -1,0 +1,350 @@
+/* Ergänzungen zum MudBlazor-Theme. Farben kommen aus den Mud-CSS-Variablen,
+   damit Hell/Dunkel automatisch passen. */
+
+html,
+body {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--mud-palette-text-primary);
+}
+
+/* ---------- Karten ---------- */
+
+.card {
+    background-color: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    padding: 1.25rem;
+}
+
+.card--tight {
+    padding: 0.875rem 1rem;
+}
+
+.card--flush {
+    padding: 0;
+    overflow: hidden;
+}
+
+.card--muted {
+    background-color: var(--mud-palette-background-gray);
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 2.5rem 1.25rem;
+}
+
+/* ---------- Zahleneingabe mit Steppern ---------- */
+
+.stepper__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.25rem;
+    margin-bottom: 0.25rem;
+}
+
+.stepper__label {
+    color: var(--mud-palette-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+}
+
+.stepper__hint {
+    color: var(--mud-palette-text-secondary);
+    white-space: nowrap;
+}
+
+.stepper__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.stepper__row .mud-icon-button {
+    flex: 0 0 auto;
+    height: 44px;
+    width: 44px;
+}
+
+.stepper__input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.stepper__input input {
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.temp-group {
+    width: 100%;
+}
+
+.temp-group .mud-toggle-item {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 48px;
+}
+
+.temp-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+
+.temp-item__level {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.temp-item__temp {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+}
+
+.temp-hint {
+    display: block;
+    margin-top: 0.3rem;
+    min-height: 1.1rem;
+}
+
+/* ---------- Ratio ---------- */
+
+.ratio-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--mud-default-borderradius);
+    background-color: var(--mud-palette-background-gray);
+}
+
+.ratio-bar__value {
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+/* ---------- Bewertung ---------- */
+
+.taste-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+}
+
+.taste-row__label {
+    min-width: 0;
+}
+
+.overall__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+}
+
+/* ---------- Chips & Empfehlungen ---------- */
+
+.shot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.shot-chips .mud-chip {
+    margin: 0;
+}
+
+/* ---------- Packungen ---------- */
+
+.batch-panels {
+    border-top: 1px solid var(--mud-palette-divider);
+    margin-left: -1rem;
+    margin-right: -1rem;
+}
+
+.batch-panels .mud-expand-panel {
+    background-color: transparent;
+}
+
+.batch-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+}
+
+.batch-row + .batch-row {
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+.advice {
+    border-radius: var(--mud-default-borderradius);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-left-width: 4px;
+    padding: 0.875rem 1rem;
+    background-color: var(--mud-palette-surface);
+}
+
+.advice--good {
+    border-left-color: var(--mud-palette-success);
+}
+
+.advice--info {
+    border-left-color: var(--mud-palette-info);
+}
+
+.advice--warning {
+    border-left-color: var(--mud-palette-warning);
+}
+
+.advice__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.advice__item + .advice__item {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+/* ---------- Auswertung ---------- */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 900px) {
+    .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.trend {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 120px;
+}
+
+.trend__col {
+    display: flex;
+    align-items: flex-end;
+    height: 120px;
+    width: 100%;
+    min-width: 6px;
+}
+
+.trend__bar {
+    width: 100%;
+    min-height: 4px;
+    border-radius: 3px 3px 1px 1px;
+    transition: filter 120ms ease;
+}
+
+.trend__bar:hover {
+    filter: brightness(1.15);
+}
+
+.trend__bar--good {
+    background-color: var(--mud-palette-success);
+}
+
+.trend__bar--ok {
+    background-color: var(--mud-palette-warning);
+}
+
+.trend__bar--weak {
+    background-color: var(--mud-palette-error);
+}
+
+/* ---------- Bottom-Navigation (nur mobil) ---------- */
+
+.bottom-nav {
+    display: none;
+}
+
+.app-main {
+    padding-bottom: 1rem;
+}
+
+@media (max-width: 959.98px) {
+    .bottom-nav {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 1100;
+        display: flex;
+        justify-content: space-around;
+        gap: 0.25rem;
+        padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+        background-color: var(--mud-palette-surface);
+        border-top: 1px solid var(--mud-palette-lines-default);
+        box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
+    }
+
+    .bottom-nav__item {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 0.35rem 0.25rem;
+        border-radius: 10px;
+        text-decoration: none;
+        color: var(--mud-palette-text-secondary);
+        transition: color 120ms ease, background-color 120ms ease;
+    }
+
+    .bottom-nav__item--active {
+        color: var(--mud-palette-primary);
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .bottom-nav__label {
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .app-main {
+        padding-bottom: 5.5rem;
+    }
+}
+
+/* MudBlazor rendert Snackbars unten mittig – über der Tab-Leiste halten. */
+@media (max-width: 959.98px) {
+    .mud-snackbar-location-bottom-center {
+        bottom: 5rem;
+    }
+}

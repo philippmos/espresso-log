@@ -1,0 +1,10 @@
+@* Tab-Leiste am unteren Rand – nur auf schmalen Displays sichtbar (siehe app.css). *@
+<nav class="bottom-nav" aria-label="Hauptnavigation">
+    @foreach (var entry in NavEntries.All)
+    {
+        <NavLink class="bottom-nav__item" href="@entry.Href" Match="@entry.Match" ActiveClass="bottom-nav__item--active">
+            <MudIcon Icon="@entry.Icon" Size="Size.Medium" />
+            <span class="bottom-nav__label">@entry.Label</span>
+        </NavLink>
+    }
+</nav>

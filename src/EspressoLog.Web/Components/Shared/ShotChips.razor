@@ -1,0 +1,36 @@
+@* Parameter eines Bezugs als kompakte Chip-Reihe. *@
+<div class="shot-chips">
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Tune">
+        Mahlgrad @Shot.GrindSetting.ToString("0.#")
+    </MudChip>
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Scale">
+        @Shot.DoseG.ToString("0.0") → @Shot.YieldG.ToString("0.0") g
+    </MudChip>
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@ShotDisplay.TimeColor(Shot.ShotTimeS)"
+             Icon="@Icons.Material.Filled.Timer">
+        @Shot.ShotTimeS s
+    </MudChip>
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Thermostat">
+        @Shot.TempLevel.ToDisplay() · @Shot.TempLevel.ToCelsius() °C
+    </MudChip>
+    @if (Shot.DaysOffRoast is { } days)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Inventory2">
+            Tag @days
+        </MudChip>
+    }
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ShotDisplay.RatioColor(Shot.Ratio)">
+        Ratio @Shot.Ratio.ToString("0.00")
+    </MudChip>
+    @if (Shot.Overall is > 0)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ShotDisplay.OverallColor(Shot.Overall)"
+                 Icon="@Icons.Material.Filled.Star">
+            @Shot.Overall/10
+        </MudChip>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Shot Shot { get; set; } = null!;
+}

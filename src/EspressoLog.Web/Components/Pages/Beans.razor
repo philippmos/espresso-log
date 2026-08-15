@@ -1,0 +1,321 @@
+@page "/bohnen"
+@inject BeanRepository BeanRepo
+@inject BeanBatchRepository Batches
+@inject ISnackbar Snackbar
+
+<PageTitle>Bohnen · Espresso Log</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+        <div>
+            <h1 class="page-title">Bohnen</h1>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @_beans.Count @(_beans.Count == 1 ? "Sorte" : "Sorten") · @_batches.Values.Sum(b => b.Count) Packungen
+            </MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => OpenBean(null))">
+            Neu
+        </MudButton>
+    </MudStack>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_beans.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="card empty-state">
+            <MudIcon Icon="@Icons.Material.Filled.Grain" Size="Size.Large" Color="Color.Secondary" />
+            <MudText Class="mt-2">Noch keine Bohne angelegt.</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudStack Spacing="2">
+            @foreach (var bean in _beans)
+            {
+                var batches = _batches.GetValueOrDefault(bean.Id, []);
+                var current = batches.FirstOrDefault(b => !b.IsFinished) ?? batches.FirstOrDefault();
+
+                <MudPaper Elevation="0" Class="card card--tight">
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
+                        <div class="flex-grow-1">
+                            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.subtitle2">@bean.Name</MudText>
+                                @if (!bean.IsActive)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0">
+                                        archiviert
+                                    </MudChip>
+                                }
+                            </MudStack>
+
+                            @if (!string.IsNullOrWhiteSpace(bean.Roaster))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@bean.Roaster</MudText>
+                            }
+
+                            <div class="shot-chips mt-2">
+                                @if (current is not null)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                             Icon="@Icons.Material.Filled.Inventory2">
+                                        Aktuell: @current.DetailedLabel
+                                    </MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
+                                             Icon="@Icons.Material.Filled.Inventory2">
+                                        keine Packung
+                                    </MudChip>
+                                }
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Icon="@Icons.Material.Filled.LocalCafe">
+                                    @(_shotCounts.GetValueOrDefault(bean.Id)) Bezüge
+                                </MudChip>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(bean.Notes))
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">@bean.Notes</MudText>
+                            }
+                        </div>
+
+                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small"
+                                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                                 aria-label="Aktionen">
+                            <MudMenuItem Icon="@Icons.Material.Filled.Inventory2" OnClick="@(() => OpenBatch(bean, null))">
+                                Neue Packung
+                            </MudMenuItem>
+                            <MudMenuItem Icon="@Icons.Material.Filled.Edit" OnClick="@(() => OpenBean(bean))">
+                                Bearbeiten
+                            </MudMenuItem>
+                            <MudMenuItem Icon="@(bean.IsActive ? Icons.Material.Filled.Archive : Icons.Material.Filled.Unarchive)"
+                                         OnClick="@(() => ToggleActiveAsync(bean))">
+                                @(bean.IsActive ? "Archivieren" : "Reaktivieren")
+                            </MudMenuItem>
+                            <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error"
+                                         Disabled="@(_shotCounts.GetValueOrDefault(bean.Id) > 0)"
+                                         OnClick="@(() => _pendingBeanDelete = bean)">
+                                Löschen
+                            </MudMenuItem>
+                        </MudMenu>
+                    </MudStack>
+
+                    @if (batches.Count > 0)
+                    {
+                        <MudExpansionPanels Elevation="0" Class="batch-panels mt-2">
+                            <MudExpansionPanel Text="@($"Packungen ({batches.Count})")" Dense="true">
+                                @foreach (var batch in batches)
+                                {
+                                    <div class="batch-row">
+                                        <div>
+                                            <MudText Typo="Typo.body2">@batch.Label</MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                @BatchMeta(batch)
+                                            </MudText>
+                                            @if (!string.IsNullOrWhiteSpace(batch.Notes))
+                                            {
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                                                    @batch.Notes
+                                                </MudText>
+                                            }
+                                        </div>
+                                        <MudStack Row="true" Spacing="0" AlignItems="AlignItems.Center">
+                                            <MudTooltip Text="@(batch.IsFinished ? "Wieder als offen markieren" : "Als aufgebraucht markieren")">
+                                                <MudIconButton Size="Size.Small"
+                                                               Icon="@(batch.IsFinished ? Icons.Material.Filled.Inventory : Icons.Material.Filled.Inventory2)"
+                                                               Color="@(batch.IsFinished ? Color.Default : Color.Primary)"
+                                                               aria-label="Packungsstatus umschalten"
+                                                               OnClick="@(() => ToggleFinishedAsync(batch))" />
+                                            </MudTooltip>
+                                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Edit"
+                                                           aria-label="Packung bearbeiten"
+                                                           OnClick="@(() => OpenBatch(bean, batch))" />
+                                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Delete"
+                                                           Color="Color.Default" Disabled="@(batch.ShotCount > 0)"
+                                                           aria-label="Packung löschen"
+                                                           OnClick="@(() => _pendingBatchDelete = batch)" />
+                                        </MudStack>
+                                    </div>
+                                }
+                            </MudExpansionPanel>
+                        </MudExpansionPanels>
+                    }
+                </MudPaper>
+            }
+        </MudStack>
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Beim Nachkauf derselben Sorte legst du einfach eine neue Packung an – die Bohne bleibt bestehen,
+            der Verlauf bleibt zusammenhängend, und alte Bezüge behalten ihr richtiges Röstdatum.
+        </MudText>
+    }
+</MudStack>
+
+<BeanDialog @bind-Visible="_beanDialogOpen" Bean="_editingBean" OnSaved="OnBeanSavedAsync" />
+<BatchDialog @bind-Visible="_batchDialogOpen" BeanId="_batchBeanId" BeanName="@_batchBeanName"
+             Batch="_editingBatch" OnSaved="OnBatchSavedAsync" />
+
+<MudDialog Visible="_pendingBeanDelete is not null" VisibleChanged="@(v => { if (!v) _pendingBeanDelete = null; })">
+    <TitleContent><MudText Typo="Typo.h6">Bohne löschen?</MudText></TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2">
+            @(_pendingBeanDelete?.DisplayName) wird mit allen Packungen endgültig entfernt.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => _pendingBeanDelete = null)">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="ConfirmBeanDeleteAsync">Löschen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+<MudDialog Visible="_pendingBatchDelete is not null" VisibleChanged="@(v => { if (!v) _pendingBatchDelete = null; })">
+    <TitleContent><MudText Typo="Typo.h6">Packung löschen?</MudText></TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2">@(_pendingBatchDelete?.Label) wird endgültig entfernt.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => _pendingBatchDelete = null)">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="ConfirmBatchDeleteAsync">Löschen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<Bean> _beans = [];
+    private Dictionary<int, List<BeanBatch>> _batches = [];
+    private Dictionary<int, int> _shotCounts = [];
+
+    private Bean? _editingBean;
+    private Bean? _pendingBeanDelete;
+    private bool _beanDialogOpen;
+
+    private BeanBatch? _editingBatch;
+    private BeanBatch? _pendingBatchDelete;
+    private bool _batchDialogOpen;
+    private int _batchBeanId;
+    private string? _batchBeanName;
+
+    private bool _loading = true;
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        _loading = true;
+        _beans = [.. await BeanRepo.GetAllAsync()];
+        _shotCounts = await BeanRepo.GetShotCountsAsync();
+
+        _batches = [];
+        foreach (var bean in _beans)
+        {
+            _batches[bean.Id] = [.. await Batches.GetForBeanAsync(bean.Id)];
+        }
+
+        _loading = false;
+    }
+
+    private void OpenBean(Bean? bean)
+    {
+        _editingBean = bean;
+        _beanDialogOpen = true;
+    }
+
+    private void OpenBatch(Bean bean, BeanBatch? batch)
+    {
+        _batchBeanId = bean.Id;
+        _batchBeanName = bean.DisplayName;
+        _editingBatch = batch;
+        _batchDialogOpen = true;
+    }
+
+    private Task OnBeanSavedAsync(int _) => ReloadAsync();
+
+    private Task OnBatchSavedAsync(int _) => ReloadAsync();
+
+    private async Task ToggleActiveAsync(Bean bean)
+    {
+        bean.IsActive = !bean.IsActive;
+        await BeanRepo.UpdateAsync(bean);
+        await ReloadAsync();
+    }
+
+    private async Task ToggleFinishedAsync(BeanBatch batch)
+    {
+        batch.IsFinished = !batch.IsFinished;
+        await Batches.SetFinishedAsync(batch.Id, batch.IsFinished);
+        await ReloadAsync();
+    }
+
+    private async Task ConfirmBeanDeleteAsync()
+    {
+        if (_pendingBeanDelete is not { } bean)
+        {
+            return;
+        }
+
+        try
+        {
+            await BeanRepo.DeleteAsync(bean.Id);
+            Snackbar.Add("Bohne gelöscht", Severity.Normal);
+            await ReloadAsync();
+        }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == "23503")
+        {
+            Snackbar.Add("Es hängen noch Bezüge daran – bitte archivieren.", Severity.Warning);
+        }
+        finally
+        {
+            _pendingBeanDelete = null;
+        }
+    }
+
+    private async Task ConfirmBatchDeleteAsync()
+    {
+        if (_pendingBatchDelete is not { } batch)
+        {
+            return;
+        }
+
+        try
+        {
+            await Batches.DeleteAsync(batch.Id);
+            Snackbar.Add("Packung gelöscht", Severity.Normal);
+            await ReloadAsync();
+        }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == "23503")
+        {
+            Snackbar.Add("An dieser Packung hängen noch Bezüge.", Severity.Warning);
+        }
+        finally
+        {
+            _pendingBatchDelete = null;
+        }
+    }
+
+    private static string BatchMeta(BeanBatch batch)
+    {
+        var parts = new List<string>();
+
+        if (batch.DaysOffRoast is { } days)
+        {
+            parts.Add($"Tag {days}");
+        }
+
+        if (batch.WeightG is { } weight)
+        {
+            parts.Add($"{weight:0.#} g");
+        }
+
+        parts.Add($"{batch.ShotCount} {(batch.ShotCount == 1 ? "Bezug" : "Bezüge")}");
+
+        if (batch.IsFinished)
+        {
+            parts.Add("aufgebraucht");
+        }
+
+        return string.Join(" · ", parts);
+    }
+}

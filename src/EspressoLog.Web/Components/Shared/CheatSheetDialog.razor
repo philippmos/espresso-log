@@ -1,0 +1,118 @@
+@* Inhalte 1:1 aus dem Blatt "Legende" des bisherigen Excel-Logs. *@
+<MudDialog Visible="Visible" VisibleChanged="VisibleChanged" Options="_options">
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.MenuBook" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">Dial-In Spickzettel</MudText>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+            Festes Setup: Volvic · 18-g-Sieb · Xmode Coffee. Diese Größen werden bewusst nicht mitgeloggt.
+        </MudText>
+
+        <MudSimpleTable Dense="true" Hover="true" Bordered="false" Striped="true" Class="mb-4">
+            <tbody>
+                @foreach (var (symptom, remedy) in Rules)
+                {
+                    <tr>
+                        <td style="width:55%">@symptom</td>
+                        <td><MudText Typo="Typo.body2" Color="Color.Primary">@remedy</MudText></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" NoIcon="false">
+            Immer nur eine Sache pro Durchgang ändern – sonst weißt du nicht, was gewirkt hat.
+        </MudAlert>
+
+        <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mt-5 mb-2">
+            Temp-Stufen
+        </MudText>
+
+        <MudSimpleTable Dense="true" Hover="true" Bordered="false" Striped="true" Class="mb-3">
+            <tbody>
+                @foreach (var level in TempLevelExtensions.All)
+                {
+                    <tr>
+                        <td style="width:40%">
+                            <strong>@level.ToDisplay()</strong> · @level.ToName()
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                                @level.ToCelsius() °C
+                            </MudText>
+                        </td>
+                        <td><MudText Typo="Typo.body2" Color="Color.Primary">@level.ToRoastHint()</MudText></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+            Die Stufe wirkt in beiden Betriebsarten. <strong>Xmode Coffee</strong> – dein Setup – schaltet
+            die Heizung während des Bezugs ab: kein Überhitzen des Wärmetauschers, dafür die stabilere
+            Temperatur. <strong>Xmode Steam</strong> (Werkseinstellung) heizt weiter und liefert mehr
+            Dampf, hält die Brühtemperatur aber weniger genau. Ob Xmode Coffee aktiv ist, erkennst du am
+            Blinken der Power-LED nach dem Einschalten.
+        </MudText>
+
+        <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mt-5 mb-2">
+            Mahlrad
+        </MudText>
+
+        <MudSimpleTable Dense="true" Hover="true" Bordered="false" Striped="true" Class="mb-3">
+            <tbody>
+                @foreach (var (label, value) in GrinderFacts)
+                {
+                    <tr>
+                        <td style="width:45%">@label</td>
+                        <td><MudText Typo="Typo.body2" Color="Color.Primary">@value</MudText></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Der Nullpunkt wird beim Kalibrieren selbst gesetzt (Mahlscheiben auf Kontakt, dann Ring auf 0).
+            Absolute Zahlen sind deshalb gerätespezifisch – dein eigener Verlauf ist die verlässlichere Referenz
+            als jede Tabelle aus dem Netz.
+        </MudText>
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-4">
+            Startwerte sind allgemeine Richtwerte, keine Herstellervorgaben.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => VisibleChanged.InvokeAsync(false))">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
+    private readonly DialogOptions _options = new()
+    {
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+        CloseButton = true,
+        BackdropClick = true
+    };
+
+    private static readonly (string Label, string Value)[] GrinderFacts =
+    [
+        ("Skala", "0 – 145, Sperre an beiden Enden (eine Umdrehung)"),
+        ("Ein Klick", "6 µm – gesamter Bereich 870 µm"),
+        ("Espresso mit i189D", "liegt deutlich niedriger als mit i200D"),
+        ("Filter", "80 – 120")
+    ];
+
+    private static readonly (string Symptom, string Remedy)[] Rules =
+    [
+        ("Sauer, dünn, wässrig, läuft schnell durch", "unterextrahiert → feiner mahlen"),
+        ("Bitter, trocken, pelzig, läuft zäh", "überextrahiert → gröber mahlen"),
+        ("Startpunkt", "18 g in / 36 g out (Ratio 2,0) in 25–30 s"),
+        ("Zu stark / zu intensiv", "Auswaage erhöhen (Ratio Richtung 2,5)"),
+        ("Zu schwach / wässrig trotz guter Zeit", "Auswaage senken (Ratio Richtung 1,8)")
+    ];
+}

@@ -1,0 +1,28 @@
+@* Live-Feedback zum aktuellen Bezug, abgeleitet aus dem Dial-In Spickzettel. *@
+<MudPaper Elevation="0" Class="@($"advice advice--{Result.Kind.ToString().ToLowerInvariant()}")">
+    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-1">
+        <MudIcon Icon="@ShotDisplay.Icon(Result.Kind)" Color="@IconColor" Size="Size.Small" />
+        <MudText Typo="Typo.subtitle2">@Result.Verdict</MudText>
+    </MudStack>
+
+    <ul class="advice__list">
+        @foreach (var item in Result.Items)
+        {
+            <li class="advice__item">
+                <MudText Typo="Typo.body2"><strong>@item.Headline</strong></MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@item.Action</MudText>
+            </li>
+        }
+    </ul>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public DialInResult Result { get; set; } = null!;
+
+    private Color IconColor => Result.Kind switch
+    {
+        AdviceKind.Good => Color.Success,
+        AdviceKind.Warning => Color.Warning,
+        _ => Color.Info
+    };
+}

@@ -1,0 +1,204 @@
+@page "/verlauf"
+@inject ShotRepository Shots
+@inject BeanRepository BeanRepo
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>Verlauf · Espresso Log</PageTitle>
+
+<MudStack Spacing="4">
+    <div>
+        <h1 class="page-title">Verlauf</h1>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            @_shots.Count @(_shots.Count == 1 ? "Bezug" : "Bezüge")@(_beanFilter is null ? "" : " (gefiltert)")
+        </MudText>
+    </div>
+
+    <MudPaper Elevation="0" Class="card card--tight">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+            <MudSelect T="int?" Label="Bohne" Value="_beanFilter" ValueChanged="OnFilterChangedAsync"
+                       Clearable="true" ToStringFunc="BeanName" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Class="flex-grow-1">
+                <MudSelectItem T="int?" Value="@((int?)null)">Alle Bohnen</MudSelectItem>
+                @foreach (var bean in _beans)
+                {
+                    <MudSelectItem T="int?" Value="@((int?)bean.Id)">@bean.DisplayName</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTooltip Text="Nur Referenz-Shots">
+                <MudToggleIconButton @bind-Toggled="_favouritesOnly" Variant="Variant.Outlined"
+                                     Icon="@Icons.Material.Outlined.StarBorder" Color="Color.Default"
+                                     ToggledIcon="@Icons.Material.Filled.Star" ToggledColor="Color.Secondary" />
+            </MudTooltip>
+        </MudStack>
+    </MudPaper>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (Visible.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="card empty-state">
+            <MudIcon Icon="@Icons.Material.Filled.Coffee" Size="Size.Large" Color="Color.Secondary" />
+            <MudText Typo="Typo.body1" Class="mt-2">Noch keine Bezüge erfasst.</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3"
+                       StartIcon="@Icons.Material.Filled.Add" Href="/">
+                Ersten Shot loggen
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        @foreach (var group in Visible.GroupBy(s => s.BrewedAt.Date).OrderByDescending(g => g.Key))
+        {
+            <div>
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="d-block mb-2">
+                    @DayLabel(group.Key)
+                </MudText>
+
+                <MudStack Spacing="2">
+                    @foreach (var shot in group)
+                    {
+                        <MudPaper Elevation="0" Class="card card--tight shot-card">
+                            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                                <div>
+                                    <MudText Typo="Typo.subtitle2">@shot.BeanName</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @shot.BrewedAt.ToString("HH:mm") Uhr
+                                    </MudText>
+                                </div>
+                                <MudStack Row="true" Spacing="0">
+                                    <MudIconButton Size="Size.Small"
+                                                   Icon="@(shot.IsFavorite ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
+                                                   Color="@(shot.IsFavorite ? Color.Secondary : Color.Default)"
+                                                   aria-label="Als Referenz markieren"
+                                                   OnClick="@(() => ToggleFavoriteAsync(shot))" />
+                                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small"
+                                             AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                                             aria-label="Weitere Aktionen">
+                                        <MudMenuItem Icon="@Icons.Material.Filled.Replay"
+                                                     OnClick="@(() => Nav.NavigateTo($"/?vorlage={shot.Id}"))">
+                                            Als Vorlage verwenden
+                                        </MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Filled.Edit"
+                                                     OnClick="@(() => Nav.NavigateTo($"/shot/{shot.Id}"))">
+                                            Bearbeiten
+                                        </MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error"
+                                                     OnClick="@(() => AskDelete(shot))">
+                                            Löschen
+                                        </MudMenuItem>
+                                    </MudMenu>
+                                </MudStack>
+                            </MudStack>
+
+                            <ShotChips Shot="shot" />
+
+                            @if (HasTaste(shot))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-2">
+                                    Säure @Dot(shot.Acidity) · Bitterkeit @Dot(shot.Bitterness) · Körper @Dot(shot.Body)
+                                </MudText>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(shot.Notes))
+                            {
+                                <MudText Typo="Typo.body2" Class="mt-2">„@shot.Notes“</MudText>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(shot.NextAdjustment))
+                            {
+                                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center" Class="mt-2">
+                                    <MudIcon Icon="@Icons.Material.Filled.Flag" Size="Size.Small" Color="Color.Info" />
+                                    <MudText Typo="Typo.body2" Color="Color.Info">@shot.NextAdjustment</MudText>
+                                </MudStack>
+                            }
+                        </MudPaper>
+                    }
+                </MudStack>
+            </div>
+        }
+    }
+</MudStack>
+
+<MudDialog Visible="_pendingDelete is not null" VisibleChanged="@(v => { if (!v) _pendingDelete = null; })">
+    <TitleContent><MudText Typo="Typo.h6">Bezug löschen?</MudText></TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2">
+            @if (_pendingDelete is { } shot)
+            {
+                @($"{shot.BeanName} vom {shot.BrewedAt:dd.MM.yyyy HH:mm} wird endgültig entfernt.")
+            }
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@(() => _pendingDelete = null)">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="ConfirmDeleteAsync">Löschen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<Shot> _shots = [];
+    private List<Bean> _beans = [];
+    private int? _beanFilter;
+    private bool _favouritesOnly;
+    private bool _loading = true;
+    private Shot? _pendingDelete;
+
+    private List<Shot> Visible =>
+        _favouritesOnly ? [.. _shots.Where(s => s.IsFavorite)] : _shots;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _beans = [.. await BeanRepo.GetAllAsync()];
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _loading = true;
+        _shots = [.. await Shots.GetRecentAsync(200, _beanFilter)];
+        _loading = false;
+    }
+
+    private async Task OnFilterChangedAsync(int? beanId)
+    {
+        _beanFilter = beanId;
+        await ReloadAsync();
+    }
+
+    private async Task ToggleFavoriteAsync(Shot shot)
+    {
+        shot.IsFavorite = !shot.IsFavorite;
+        await Shots.SetFavoriteAsync(shot.Id, shot.IsFavorite);
+    }
+
+    private void AskDelete(Shot shot) => _pendingDelete = shot;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_pendingDelete is not { } shot)
+        {
+            return;
+        }
+
+        await Shots.DeleteAsync(shot.Id);
+        _shots.Remove(shot);
+        _pendingDelete = null;
+        Snackbar.Add("Bezug gelöscht", Severity.Normal);
+    }
+
+    private string BeanName(int? id) =>
+        id is null ? "Alle Bohnen" : _beans.FirstOrDefault(b => b.Id == id)?.DisplayName ?? string.Empty;
+
+    private static bool HasTaste(Shot shot) =>
+        shot.Acidity is > 0 || shot.Bitterness is > 0 || shot.Body is > 0;
+
+    private static string Dot(int? value) => value is > 0 ? $"{value}/5" : "–";
+
+    private static string DayLabel(DateTime date) => date switch
+    {
+        _ when date == DateTime.Today => "Heute",
+        _ when date == DateTime.Today.AddDays(-1) => "Gestern",
+        _ => date.ToString("dddd, dd. MMMM yyyy")
+    };
+}

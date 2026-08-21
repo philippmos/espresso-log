@@ -1,30 +1,27 @@
-# syntax=docker/dockerfile:1
-
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
 WORKDIR /src
 
-COPY src/EspressoLog.Web/EspressoLog.Web.csproj src/EspressoLog.Web/
-RUN dotnet restore src/EspressoLog.Web/EspressoLog.Web.csproj
+COPY src/EspressoLog.Web/EspressoLog.Web.csproj EspressoLog.Web/
+RUN dotnet restore EspressoLog.Web/EspressoLog.Web.csproj -a $TARGETARCH
 
-COPY src/ src/
-RUN dotnet publish src/EspressoLog.Web/EspressoLog.Web.csproj \
-    -c Release -o /app/publish /p:UseAppHost=false
+COPY src/EspressoLog.Web/ EspressoLog.Web/
+RUN dotnet publish EspressoLog.Web/EspressoLog.Web.csproj \
+    -a $TARGETARCH -c Release --no-restore -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
-
-ENV ASPNETCORE_HTTP_PORTS=8080 \
-    TZ=Europe/Berlin
-
-RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
-    && chown -R $APP_UID:$APP_UID /home/app
 
 COPY --from=build /app/publish .
 
-EXPOSE 8080
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
+    && chown -R app:app /home/app/.aspnet
+
 USER $APP_UID
+EXPOSE 8080
+
 ENTRYPOINT ["dotnet", "EspressoLog.Web.dll"]

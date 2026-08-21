@@ -8,6 +8,8 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+
 // Einzelnutzer-Anwendung: durchgängig deutsche Zahlen- und Datumsformate.
 var culture = new CultureInfo("de-DE");
 CultureInfo.DefaultThreadCurrentCulture = culture;

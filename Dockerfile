@@ -7,7 +7,7 @@ RUN dotnet restore EspressoLog.Web/EspressoLog.Web.csproj -a $TARGETARCH
 
 COPY src/EspressoLog.Web/ EspressoLog.Web/
 RUN dotnet publish EspressoLog.Web/EspressoLog.Web.csproj \
-    -a $TARGETARCH -c Release --no-restore -o /app/publish
+    -a $TARGETARCH -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app

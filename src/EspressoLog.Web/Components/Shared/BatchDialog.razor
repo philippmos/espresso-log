@@ -22,6 +22,12 @@
                          Min="0" Max="10000" Step="50" Format="0.#"
                          Adornment="Adornment.End" AdornmentText="g" Clearable="true" />
 
+        <MudNumericField T="decimal?" @bind-Value="_model.PriceEur" Label="Preis"
+                         Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                         Min="0" Max="1000" Step="0.5m" Format="0.00"
+                         Adornment="Adornment.End" AdornmentText="€" Clearable="true"
+                         HelperText="Zusammen mit der Füllmenge ergibt sich daraus, was jeder Bezug kostet." />
+
         <MudTextField @bind-Value="_model.Notes" Label="Notiz zur Packung"
                       Placeholder="z. B. schmeckt anders als die letzte Tüte"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" Class="mb-3" />
@@ -77,6 +83,7 @@
                     BeanId = Batch.BeanId,
                     RoastDate = Batch.RoastDate,
                     WeightG = Batch.WeightG,
+                    PriceEur = Batch.PriceEur,
                     Notes = Batch.Notes,
                     IsFinished = Batch.IsFinished
                 };

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS bean_batches
     bean_id     integer     NOT NULL REFERENCES beans (id) ON DELETE CASCADE,
     roast_date  date,
     weight_g    numeric(6, 1) CHECK (weight_g IS NULL OR weight_g > 0),
+    price_eur   numeric(6, 2) CHECK (price_eur IS NULL OR price_eur >= 0),
     notes       text,
     is_finished boolean     NOT NULL DEFAULT false,
     created_at  timestamptz NOT NULL DEFAULT now()
@@ -104,6 +105,9 @@ ALTER TABLE beans DROP COLUMN IF EXISTS roast_date;
 -- Migration: Siebträger & Channeling nachrüsten. Bestand gilt als Doppelauslauf ohne Channeling.
 ALTER TABLE shots ADD COLUMN IF NOT EXISTS portafilter smallint NOT NULL DEFAULT 0 CHECK (portafilter BETWEEN 0 AND 1);
 ALTER TABLE shots ADD COLUMN IF NOT EXISTS channeling boolean NOT NULL DEFAULT false;
+
+-- Migration: Preis der Packung – zusammen mit der Füllmenge ergibt sich der Preis je Bezug.
+ALTER TABLE bean_batches ADD COLUMN IF NOT EXISTS price_eur numeric(6, 2) CHECK (price_eur IS NULL OR price_eur >= 0);
 
 -- ---------------------------------------------------------------------------
 

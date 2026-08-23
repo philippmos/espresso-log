@@ -7,10 +7,14 @@ namespace EspressoLog.Web.Data;
 public sealed class BeanBatchRepository(NpgsqlDataSource dataSource)
 {
     private const string SelectBatch = """
-        SELECT bb.id, bb.bean_id, bb.roast_date, bb.weight_g, bb.notes,
+        SELECT bb.id, bb.bean_id, bb.roast_date, bb.weight_g, bb.price_eur, bb.notes,
                bb.is_finished, bb.created_at,
-               (SELECT count(*) FROM shots s WHERE s.batch_id = bb.id) AS shot_count
+               usage.shot_count, usage.used_g
         FROM bean_batches bb
+        CROSS JOIN LATERAL (
+            SELECT count(*) AS shot_count, coalesce(sum(s.dose_g), 0) AS used_g
+            FROM shots s WHERE s.batch_id = bb.id
+        ) usage
         """;
 
     /// <summary>Packungen einer Bohne, jüngste Röstung zuerst.</summary>
@@ -52,8 +56,8 @@ public sealed class BeanBatchRepository(NpgsqlDataSource dataSource)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         return await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            INSERT INTO bean_batches (bean_id, roast_date, weight_g, notes, is_finished)
-            VALUES (@BeanId, @RoastDate, @WeightG, @Notes, @IsFinished)
+            INSERT INTO bean_batches (bean_id, roast_date, weight_g, price_eur, notes, is_finished)
+            VALUES (@BeanId, @RoastDate, @WeightG, @PriceEur, @Notes, @IsFinished)
             RETURNING id
             """, Normalize(batch), cancellationToken: ct));
     }
@@ -63,7 +67,7 @@ public sealed class BeanBatchRepository(NpgsqlDataSource dataSource)
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await connection.ExecuteAsync(new CommandDefinition("""
             UPDATE bean_batches
-            SET roast_date = @RoastDate, weight_g = @WeightG,
+            SET roast_date = @RoastDate, weight_g = @WeightG, price_eur = @PriceEur,
                 notes = @Notes, is_finished = @IsFinished
             WHERE id = @Id
             """, Normalize(batch), cancellationToken: ct));
@@ -91,6 +95,7 @@ public sealed class BeanBatchRepository(NpgsqlDataSource dataSource)
         batch.BeanId,
         batch.RoastDate,
         batch.WeightG,
+        batch.PriceEur,
         Notes = string.IsNullOrWhiteSpace(batch.Notes) ? null : batch.Notes.Trim(),
         batch.IsFinished
     };

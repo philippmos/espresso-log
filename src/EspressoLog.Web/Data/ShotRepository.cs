@@ -12,6 +12,7 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
                s.acidity, s.bitterness, s.body, s.overall,
                s.notes, s.next_adjustment, s.is_favorite,
                bb.bean_id, bb.roast_date,
+               bb.price_eur AS batch_price_eur, bb.weight_g AS batch_weight_g,
                CASE WHEN b.roaster IS NULL OR btrim(b.roaster) = '' THEN b.name
                     ELSE b.roaster || ' – ' || b.name END AS bean_name
         FROM shots s

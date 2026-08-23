@@ -104,6 +104,19 @@
                             </MudTooltip>
                         </MudStack>
                     </MudItem>
+
+                    @if (SelectedBatch is { IsFinished: false, RemainingG: { } remaining } batch)
+                    {
+                        var shotsLeft = batch.ShotsLeft(_shot.DoseG);
+                        <MudItem xs="12" Class="pt-0">
+                            <MudText Typo="Typo.caption"
+                                     Color="@(shotsLeft is <= 2 ? Color.Warning : Color.Secondary)">
+                                Noch ~@remaining.ToString("0") g in der Packung@(shotsLeft is { } left
+                                    ? $" ≈ {left} {(left == 1 ? "Bezug" : "Bezüge")} à {_shot.DoseG:0.0} g"
+                                    : string.Empty)@(shotsLeft is <= 2 ? " – Nachschub besorgen." : string.Empty)
+                            </MudText>
+                        </MudItem>
+                    }
                 </MudGrid>
 
                 @if (_batches.Count == 0)
@@ -153,7 +166,8 @@
                     <MudItem xs="6">
                         <StepperField T="decimal" Label="Einwaage" Unit="g" Value="_shot.DoseG"
                                       ValueChanged="v => Update(s => s.DoseG = v)"
-                                      Step="0.1m" Min="5m" Max="30m" Format="0.0" />
+                                      Step="0.1m" Min="5m" Max="30m" Format="0.0"
+                                      Hint="@DoseCostHint" />
                     </MudItem>
                     <MudItem xs="6">
                         <StepperField T="decimal" Label="Auswaage" Unit="g" Value="_shot.YieldG"
@@ -324,6 +338,13 @@
     private (int? Id, int? TemplateId)? _loadedRoute;
 
     private bool IsEdit => Id is not null;
+
+    private BeanBatch? SelectedBatch => _batches.FirstOrDefault(b => b.Id == _shot.BatchId);
+
+    /// <summary>Was die aktuelle Einwaage kostet – sofern die Packung Preis und Füllmenge kennt.</summary>
+    private string? DoseCostHint => SelectedBatch?.PricePerGram is { } perGram
+        ? $"≈ {perGram * _shot.DoseG:0.00} €"
+        : null;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -559,6 +580,8 @@
             _shot = _shot.AsTemplate();
             _detailsExpanded = false;
             _brewedAtTouched = false;
+            // Packungen neu laden, damit die Restmenge den eben gespeicherten Bezug kennt.
+            await LoadBatchesAsync(keepSelection: true);
             await LoadReferenceAsync();
             Recalculate();
         }

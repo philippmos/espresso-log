@@ -12,8 +12,12 @@ Kleine Web-App, um Espresso-Bezüge zu protokollieren
   übernehmen.
 - **Verlauf** nach Tagen gruppiert, filterbar nach Bohne, mit „als Vorlage verwenden“.
 - **Bohnen und Packungen**: die Bohne ist die Sorte und bleibt über Nachkäufe hinweg bestehen,
-  jede gekaufte Tüte ist eine Packung mit eigenem Röstdatum, Füllmenge und Notiz. Jeder Bezug hängt
-  an einer Packung und weiß damit, wie alt die Röstung war.
+  jede gekaufte Tüte ist eine Packung mit eigenem Röstdatum, Füllmenge, Preis und Notiz. Jeder Bezug
+  hängt an einer Packung und weiß damit, wie alt die Röstung war.
+- **Restmenge und Kosten je Bezug**: aus Füllmenge minus der Summe aller Einwaagen ergibt sich,
+  wie viel noch in der Packung steckt („noch ~180 g ≈ 10 Bezüge“) – beim Loggen mit Warnung, wenn
+  der Vorrat zur Neige geht. Ist der Preis der Packung erfasst, zeigen Formular und Verlauf, was
+  die Einwaage des Bezugs gekostet hat.
 - **Auswertung** mit Kennzahlen, Bewertungsverlauf und dem bestbewerteten Bezug je Bohne
   („Sweet Spot“) – inklusive Button, diese Einstellung direkt wieder zu verwenden.
 
@@ -73,9 +77,13 @@ src/EspressoLog.Web/
 
 ### Datenmodell
 
-`beans` (Name, Röster, Notiz, aktiv) → `bean_batches` (Röstdatum, Füllmenge, Notiz, aufgebraucht)
-→ `shots` (Zeitpunkt, Mahlgrad, Ein-/Auswaage, Bezugszeit, Temp-Stufe 0/I/II,
+`beans` (Name, Röster, Notiz, aktiv) → `bean_batches` (Röstdatum, Füllmenge, Preis, Notiz,
+aufgebraucht) → `shots` (Zeitpunkt, Mahlgrad, Ein-/Auswaage, Bezugszeit, Temp-Stufe 0/I/II,
 Säure/Bitterkeit/Körper 1–5, Gesamt 1–10, Notiz, nächste Anpassung, Referenz-Flag).
+
+Restmenge und Kosten werden nicht gespeichert, sondern immer live berechnet: Restmenge =
+Füllmenge − Σ Einwaagen der Packung (Purge-Verluste kennt der Log nicht, daher das „~“),
+Kosten je Bezug = Preis ÷ Füllmenge × Einwaage.
 
 Die Trennung von Sorte und Packung ist der Grund, warum ein Nachkauf nichts kaputtmacht: die Bohne
 bleibt dieselbe, der Verlauf bleibt zusammenhängend, und alte Bezüge behalten das Röstdatum ihrer

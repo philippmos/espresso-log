@@ -52,8 +52,19 @@ public sealed class Shot
     /// <summary>Röstdatum der verwendeten Packung; aus dem Join, nicht persistiert.</summary>
     public DateOnly? RoastDate { get; set; }
 
+    /// <summary>Preis der verwendeten Packung; aus dem Join, nicht persistiert.</summary>
+    public decimal? BatchPriceEur { get; set; }
+
+    /// <summary>Füllmenge der verwendeten Packung; aus dem Join, nicht persistiert.</summary>
+    public decimal? BatchWeightG { get; set; }
+
     /// <summary>Auswaage ÷ Einwaage – berechnet sich wie die graue Spalte im Excel selbst.</summary>
     public decimal Ratio => DoseG > 0 ? YieldG / DoseG : 0m;
+
+    /// <summary>Was die Einwaage dieses Bezugs gekostet hat – sofern die Packung Preis und Füllmenge kennt.</summary>
+    public decimal? CostEur => BatchPriceEur is { } price && BatchWeightG is > 0
+        ? price / BatchWeightG.Value * DoseG
+        : null;
 
     /// <summary>Fließrate in g/s – nützlich, um Kanalbildung zu erkennen.</summary>
     public decimal FlowRate => ShotTimeS > 0 ? YieldG / ShotTimeS : 0m;
@@ -70,6 +81,8 @@ public sealed class Shot
         BeanId = BeanId,
         BeanName = BeanName,
         RoastDate = RoastDate,
+        BatchPriceEur = BatchPriceEur,
+        BatchWeightG = BatchWeightG,
         BrewedAt = DateTime.Now,
         GrindSetting = GrindSetting,
         DoseG = DoseG,

@@ -306,7 +306,22 @@
 
         if (batch.WeightG is { } weight)
         {
-            parts.Add($"{weight:0.#} g");
+            if (!batch.IsFinished && batch.RemainingG is { } remaining && batch.AvgDoseG is { } avgDose)
+            {
+                var suffix = batch.ShotsLeft(avgDose) is { } left
+                    ? $" ≈ {left} {(left == 1 ? "Bezug" : "Bezüge")}"
+                    : string.Empty;
+                parts.Add($"noch ~{remaining:0} von {weight:0.#} g{suffix}");
+            }
+            else
+            {
+                parts.Add($"{weight:0.#} g");
+            }
+        }
+
+        if (batch.PriceEur is { } price)
+        {
+            parts.Add($"{price:0.00} €");
         }
 
         parts.Add($"{batch.ShotCount} {(batch.ShotCount == 1 ? "Bezug" : "Bezüge")}");

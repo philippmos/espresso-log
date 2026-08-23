@@ -32,6 +32,12 @@
     <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ShotDisplay.RatioColor(Shot.Ratio)">
         Ratio @Shot.Ratio.ToString("0.00")
     </MudChip>
+    @if (Shot.CostEur is { } cost)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Euro">
+            @cost.ToString("0.00") €
+        </MudChip>
+    }
     @if (Shot.Overall is > 0)
     {
         <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ShotDisplay.OverallColor(Shot.Overall)"

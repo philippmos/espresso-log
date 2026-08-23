@@ -13,6 +13,16 @@
     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Thermostat">
         @Shot.TempLevel.ToDisplay() · @Shot.TempLevel.ToCelsius() °C
     </MudChip>
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Coffee">
+        @Shot.Portafilter.ToName()
+    </MudChip>
+    @if (Shot.Channeling)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning"
+                 Icon="@Icons.Material.Filled.CallSplit">
+            Channeling
+        </MudChip>
+    }
     @if (Shot.DaysOffRoast is { } days)
     {
         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Inventory2">

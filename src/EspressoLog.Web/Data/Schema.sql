@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS shots
     yield_g         numeric(6, 2) NOT NULL CHECK (yield_g > 0),
     shot_time_s     integer      NOT NULL CHECK (shot_time_s > 0),
     temp_level      smallint     NOT NULL CHECK (temp_level BETWEEN 0 AND 2),
+    -- 0 = Doppelauslauf, 1 = Bodenlos (Enum Portafilter).
+    portafilter     smallint     NOT NULL DEFAULT 0 CHECK (portafilter BETWEEN 0 AND 1),
+    channeling      boolean      NOT NULL DEFAULT false,
     acidity         smallint CHECK (acidity BETWEEN 1 AND 5),
     bitterness      smallint CHECK (bitterness BETWEEN 1 AND 5),
     body            smallint CHECK (body BETWEEN 1 AND 5),
@@ -97,6 +100,10 @@ BEGIN
 END $$;
 
 ALTER TABLE beans DROP COLUMN IF EXISTS roast_date;
+
+-- Migration: Siebträger & Channeling nachrüsten. Bestand gilt als Doppelauslauf ohne Channeling.
+ALTER TABLE shots ADD COLUMN IF NOT EXISTS portafilter smallint NOT NULL DEFAULT 0 CHECK (portafilter BETWEEN 0 AND 1);
+ALTER TABLE shots ADD COLUMN IF NOT EXISTS channeling boolean NOT NULL DEFAULT false;
 
 -- ---------------------------------------------------------------------------
 

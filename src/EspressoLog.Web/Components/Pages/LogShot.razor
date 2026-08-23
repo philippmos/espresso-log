@@ -182,6 +182,40 @@
                               ValueChanged="v => Update(s => s.ShotTimeS = v)"
                               Step="1" Min="1" Max="120" Hint="Ziel 25 – 30 s" />
 
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <div class="stepper">
+                            <div class="stepper__head">
+                                <MudText Typo="Typo.caption" Class="stepper__label">Siebträger</MudText>
+                            </div>
+                            <MudToggleGroup T="Portafilter" Value="_shot.Portafilter"
+                                            ValueChanged="v => Update(s => s.Portafilter = v)"
+                                            SelectionMode="SelectionMode.SingleSelection" Color="Color.Primary"
+                                            Outlined="true" CheckMark="false" Class="portafilter-group">
+                                @foreach (var portafilter in PortafilterExtensions.All)
+                                {
+                                    <MudToggleItem T="Portafilter" Value="@portafilter">
+                                        @portafilter.ToName()
+                                    </MudToggleItem>
+                                }
+                            </MudToggleGroup>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div class="stepper">
+                            <div class="stepper__head">
+                                <MudText Typo="Typo.caption" Class="stepper__label">Extraktion</MudText>
+                            </div>
+                            <MudCheckBox T="bool" Value="_shot.Channeling"
+                                         ValueChanged="v => Update(s => s.Channeling = v)"
+                                         Label="Channeling" Color="Color.Warning" />
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                Spritzer oder ungleichmäßiger Fluss beim Bezug
+                            </MudText>
+                        </div>
+                    </MudItem>
+                </MudGrid>
+
             </MudStack>
         </MudPaper>
 
@@ -399,6 +433,7 @@
         _shot.YieldG = _reference.YieldG;
         _shot.ShotTimeS = _reference.ShotTimeS;
         _shot.TempLevel = _reference.TempLevel;
+        _shot.Portafilter = _reference.Portafilter;
         Recalculate();
     }
 

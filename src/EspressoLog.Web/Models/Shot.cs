@@ -28,6 +28,12 @@ public sealed class Shot
 
     public TempLevel TempLevel { get; set; } = TempLevel.One;
 
+    /// <summary>Welcher Siebträger im Einsatz war.</summary>
+    public Portafilter Portafilter { get; set; } = Portafilter.DoubleSpout;
+
+    /// <summary>Ob der Bezug Channeling zeigte (Spritzer, ungleichmäßiger Fluss).</summary>
+    public bool Channeling { get; set; }
+
     public int? Acidity { get; set; }
     public int? Bitterness { get; set; }
     public int? Body { get; set; }
@@ -69,6 +75,7 @@ public sealed class Shot
         DoseG = DoseG,
         YieldG = YieldG,
         ShotTimeS = ShotTimeS,
-        TempLevel = TempLevel
+        TempLevel = TempLevel,
+        Portafilter = Portafilter
     };
 }

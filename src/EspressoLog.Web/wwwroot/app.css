@@ -125,6 +125,18 @@ body {
     min-height: 1.1rem;
 }
 
+/* ---------- Siebträger-Auswahl ---------- */
+
+.portafilter-group {
+    width: 100%;
+}
+
+.portafilter-group .mud-toggle-item {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 48px;
+}
+
 /* ---------- Ratio ---------- */
 
 .ratio-bar {

@@ -163,13 +163,13 @@
                         </div>
                     </MudItem>
 
-                    <MudItem xs="6">
+                    <MudItem xs="12" sm="6">
                         <StepperField T="decimal" Label="Einwaage" Unit="g" Value="_shot.DoseG"
                                       ValueChanged="v => Update(s => s.DoseG = v)"
                                       Step="0.1m" Min="5m" Max="30m" Format="0.0"
                                       Hint="@DoseCostHint" />
                     </MudItem>
-                    <MudItem xs="6">
+                    <MudItem xs="12" sm="6">
                         <StepperField T="decimal" Label="Auswaage" Unit="g" Value="_shot.YieldG"
                                       ValueChanged="v => Update(s => s.YieldG = v)"
                                       Step="0.5m" Min="5m" Max="120m" Format="0.0" />

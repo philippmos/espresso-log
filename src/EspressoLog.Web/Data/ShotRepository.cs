@@ -56,6 +56,27 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
         return shot is null ? null : Localize(shot);
     }
 
+    /// <summary>
+    /// Je Bohne der als Referenz markierte Shot – bei mehreren Markierungen der zuletzt gebrühte.
+    /// Bohnen ohne markierten Shot fehlen im Ergebnis.
+    /// </summary>
+    public async Task<Dictionary<int, Shot>> GetReferencePerBeanAsync(CancellationToken ct = default)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        var rows = await connection.QueryAsync<Shot>(new CommandDefinition($"""
+            {SelectShot}
+            WHERE s.id IN (
+                SELECT DISTINCT ON (ref_bb.bean_id) ref.id
+                FROM shots ref
+                JOIN bean_batches ref_bb ON ref_bb.id = ref.batch_id
+                WHERE ref.is_favorite
+                ORDER BY ref_bb.bean_id, ref.brewed_at DESC, ref.id DESC
+            )
+            """, cancellationToken: ct));
+
+        return rows.Select(Localize).ToDictionary(s => s.BeanId);
+    }
+
     public async Task<int> InsertAsync(Shot shot, CancellationToken ct = default)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);

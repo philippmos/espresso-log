@@ -1,6 +1,7 @@
 @page "/bohnen"
 @inject BeanRepository BeanRepo
 @inject BeanBatchRepository Batches
+@inject ShotRepository Shots
 @inject ISnackbar Snackbar
 
 <PageTitle>Bohnen · Espresso Log</PageTitle>
@@ -104,6 +105,27 @@
                         </MudMenu>
                     </MudStack>
 
+                    @if (_references.GetValueOrDefault(bean.Id) is { } reference)
+                    {
+                        <div class="bean-reference">
+                            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                <MudIcon Icon="@Icons.Material.Filled.Star" Color="Color.Secondary" Size="Size.Small" />
+                                <MudText Typo="Typo.overline" Color="Color.Secondary">
+                                    Referenzshot · @ShotDisplay.Relative(reference.BrewedAt)
+                                </MudText>
+                            </MudStack>
+                            <div class="mt-1">
+                                <ShotChips Shot="reference" />
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(reference.NextAdjustment))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-2">
+                                    Geplant: @reference.NextAdjustment
+                                </MudText>
+                            }
+                        </div>
+                    }
+
                     @if (batches.Count > 0)
                     {
                         <MudExpansionPanels Elevation="0" Class="batch-panels mt-2">
@@ -187,6 +209,7 @@
     private List<Bean> _beans = [];
     private Dictionary<int, List<BeanBatch>> _batches = [];
     private Dictionary<int, int> _shotCounts = [];
+    private Dictionary<int, Shot> _references = [];
 
     private Bean? _editingBean;
     private Bean? _pendingBeanDelete;
@@ -207,6 +230,7 @@
         _loading = true;
         _beans = [.. await BeanRepo.GetAllAsync()];
         _shotCounts = await BeanRepo.GetShotCountsAsync();
+        _references = await Shots.GetReferencePerBeanAsync();
 
         _batches = [];
         foreach (var bean in _beans)

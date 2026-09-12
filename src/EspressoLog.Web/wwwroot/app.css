@@ -187,6 +187,14 @@ body {
     margin: 0;
 }
 
+/* ---------- Referenzshot auf der Bohnenliste ---------- */
+
+.bean-reference {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
 /* ---------- Packungen ---------- */
 
 .batch-panels {

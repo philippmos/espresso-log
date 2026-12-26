@@ -26,6 +26,9 @@ public sealed class Shot
     /// <summary>Bezugszeit in Sekunden ab Pumpenstart.</summary>
     public int ShotTimeS { get; set; } = 27;
 
+    /// <summary>Preinfusion in Sekunden, in der Bezugszeit enthalten; 0 = ohne Preinfusion.</summary>
+    public int PreinfusionS { get; set; }
+
     public TempLevel TempLevel { get; set; } = TempLevel.One;
 
     /// <summary>Welcher Siebträger im Einsatz war.</summary>
@@ -88,6 +91,7 @@ public sealed class Shot
         DoseG = DoseG,
         YieldG = YieldG,
         ShotTimeS = ShotTimeS,
+        PreinfusionS = PreinfusionS,
         TempLevel = TempLevel,
         Portafilter = Portafilter
     };

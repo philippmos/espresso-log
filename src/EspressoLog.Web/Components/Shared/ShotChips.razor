@@ -10,6 +10,12 @@
              Icon="@Icons.Material.Filled.Timer">
         @Shot.ShotTimeS s
     </MudChip>
+    @if (Shot.PreinfusionS > 0)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.WaterDrop">
+            Preinfusion @Shot.PreinfusionS s
+        </MudChip>
+    }
     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Thermostat">
         @Shot.TempLevel.ToDisplay() · @Shot.TempLevel.ToCelsius() °C
     </MudChip>

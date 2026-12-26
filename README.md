@@ -5,7 +5,7 @@ Kleine Web-App, um Espresso-Bezüge zu protokollieren
 ## Was die App kann
 
 - **Neuer Shot** – die Startseite ist das Formular. Beim Bohnenwechsel werden Mahlgrad, Ein-/Auswaage,
-  Bezugszeit und Temp-Stufe automatisch vom letzten Bezug mit dieser Bohne übernommen; darüber steht,
+  Bezugszeit, Preinfusion und Temp-Stufe automatisch vom letzten Bezug mit dieser Bohne übernommen; darüber steht,
   was beim letzten Mal herauskam und was du als nächste Anpassung geplant hattest.
 - **Live-Feedback** nach den Regeln des Dial-In-Spickzettels (Ratio, Zeit, Geschmack →
   „feiner mahlen“, „Auswaage senken“ …). Die Empfehlung lässt sich per Klick als „Nächste Anpassung“
@@ -78,7 +78,7 @@ src/EspressoLog.Web/
 ### Datenmodell
 
 `beans` (Name, Röster, Notiz, aktiv) → `bean_batches` (Röstdatum, Füllmenge, Preis, Notiz,
-aufgebraucht) → `shots` (Zeitpunkt, Mahlgrad, Ein-/Auswaage, Bezugszeit, Temp-Stufe 0/I/II,
+aufgebraucht) → `shots` (Zeitpunkt, Mahlgrad, Ein-/Auswaage, Bezugszeit, Preinfusion, Temp-Stufe 0/I/II,
 Säure/Bitterkeit/Körper 1–5, Gesamt 1–10, Notiz, nächste Anpassung, Referenz-Flag).
 
 Restmenge und Kosten werden nicht gespeichert, sondern immer live berechnet: Restmenge =

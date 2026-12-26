@@ -192,9 +192,19 @@
                     </MudStack>
                 </div>
 
-                <StepperField T="int" Label="Bezugszeit" Unit="s" Value="_shot.ShotTimeS"
-                              ValueChanged="v => Update(s => s.ShotTimeS = v)"
-                              Step="1" Min="1" Max="120" Hint="Ziel 25 – 30 s" />
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <StepperField T="int" Label="Preinfusion" Unit="s" Value="_shot.PreinfusionS"
+                                      ValueChanged="v => Update(s => s.PreinfusionS = v)"
+                                      Step="1" Min="0" Max="60"
+                                      Hint="@(_shot.PreinfusionS == 0 ? "aus" : "in Bezugszeit enthalten")" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <StepperField T="int" Label="Bezugszeit" Unit="s" Value="_shot.ShotTimeS"
+                                      ValueChanged="v => Update(s => s.ShotTimeS = v)"
+                                      Step="1" Min="1" Max="120" Hint="Ziel 25 – 30 s" />
+                    </MudItem>
+                </MudGrid>
 
                 <MudGrid Spacing="3">
                     <MudItem xs="12" sm="6">
@@ -453,6 +463,7 @@
         _shot.DoseG = _reference.DoseG;
         _shot.YieldG = _reference.YieldG;
         _shot.ShotTimeS = _reference.ShotTimeS;
+        _shot.PreinfusionS = _reference.PreinfusionS;
         _shot.TempLevel = _reference.TempLevel;
         _shot.Portafilter = _reference.Portafilter;
         Recalculate();

@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS shots
     dose_g          numeric(5, 2) NOT NULL CHECK (dose_g > 0),
     yield_g         numeric(6, 2) NOT NULL CHECK (yield_g > 0),
     shot_time_s     integer      NOT NULL CHECK (shot_time_s > 0),
+    -- Teil der Bezugszeit; 0 = ohne Preinfusion.
+    preinfusion_s   integer      NOT NULL DEFAULT 0 CHECK (preinfusion_s >= 0),
     temp_level      smallint     NOT NULL CHECK (temp_level BETWEEN 0 AND 2),
     -- 0 = Doppelauslauf, 1 = Bodenlos (Enum Portafilter).
     portafilter     smallint     NOT NULL DEFAULT 0 CHECK (portafilter BETWEEN 0 AND 1),
@@ -105,6 +107,9 @@ ALTER TABLE beans DROP COLUMN IF EXISTS roast_date;
 -- Migration: Siebträger & Channeling nachrüsten. Bestand gilt als Doppelauslauf ohne Channeling.
 ALTER TABLE shots ADD COLUMN IF NOT EXISTS portafilter smallint NOT NULL DEFAULT 0 CHECK (portafilter BETWEEN 0 AND 1);
 ALTER TABLE shots ADD COLUMN IF NOT EXISTS channeling boolean NOT NULL DEFAULT false;
+
+-- Migration: Preinfusion nachrüsten. Bestand gilt als ohne Preinfusion.
+ALTER TABLE shots ADD COLUMN IF NOT EXISTS preinfusion_s integer NOT NULL DEFAULT 0 CHECK (preinfusion_s >= 0);
 
 -- Migration: Preis der Packung – zusammen mit der Füllmenge ergibt sich der Preis je Bezug.
 ALTER TABLE bean_batches ADD COLUMN IF NOT EXISTS price_eur numeric(6, 2) CHECK (price_eur IS NULL OR price_eur >= 0);

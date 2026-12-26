@@ -8,7 +8,7 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
 {
     private const string SelectShot = """
         SELECT s.id, s.batch_id, s.brewed_at, s.grind_setting, s.dose_g, s.yield_g,
-               s.shot_time_s, s.temp_level, s.portafilter, s.channeling,
+               s.shot_time_s, s.preinfusion_s, s.temp_level, s.portafilter, s.channeling,
                s.acidity, s.bitterness, s.body, s.overall,
                s.notes, s.next_adjustment, s.is_favorite,
                bb.bean_id, bb.roast_date,
@@ -82,10 +82,10 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         return await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
             INSERT INTO shots (batch_id, brewed_at, grind_setting, dose_g, yield_g, shot_time_s,
-                               temp_level, portafilter, channeling, acidity, bitterness, body, overall,
+                               preinfusion_s, temp_level, portafilter, channeling, acidity, bitterness, body, overall,
                                notes, next_adjustment, is_favorite)
             VALUES (@BatchId, @BrewedAt, @GrindSetting, @DoseG, @YieldG, @ShotTimeS,
-                    @TempLevel, @Portafilter, @Channeling, @Acidity, @Bitterness, @Body, @Overall,
+                    @PreinfusionS, @TempLevel, @Portafilter, @Channeling, @Acidity, @Bitterness, @Body, @Overall,
                     @Notes, @NextAdjustment, @IsFavorite)
             RETURNING id
             """, ToParameters(shot), cancellationToken: ct));
@@ -98,6 +98,7 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
             UPDATE shots
             SET batch_id = @BatchId, brewed_at = @BrewedAt, grind_setting = @GrindSetting,
                 dose_g = @DoseG, yield_g = @YieldG, shot_time_s = @ShotTimeS,
+                preinfusion_s = @PreinfusionS,
                 temp_level = @TempLevel, portafilter = @Portafilter, channeling = @Channeling,
                 acidity = @Acidity, bitterness = @Bitterness,
                 body = @Body, overall = @Overall, notes = @Notes,
@@ -221,6 +222,7 @@ public sealed class ShotRepository(NpgsqlDataSource dataSource)
         shot.DoseG,
         shot.YieldG,
         shot.ShotTimeS,
+        shot.PreinfusionS,
         TempLevel = (short)shot.TempLevel,
         Portafilter = (short)shot.Portafilter,
         shot.Channeling,
